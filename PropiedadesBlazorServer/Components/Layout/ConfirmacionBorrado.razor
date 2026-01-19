@@ -1,0 +1,52 @@
+﻿<!-- Modal -->
+<div class="modal fade" id="modalConfirmacionBorrado" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="exampleModalLabel">Confirmación borrado</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" @onclick="() => ConfirmacionOnCambiar(false)"></button>
+            </div>
+            <div class="modal-body">
+                Estas seguro de borrar?
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" @onclick="() => ConfirmacionOnCambiar(false)">Cerrar</button>
+                @if(procesoIniciado)
+                {
+                    <button type="button" class="btn btn-secondary">
+                        Procesando...
+                    </button>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-danger" @onclick="() => ConfirmacionOnCambiar(true)">
+                        <i class="bi bi-trash-fill"></i> Borrar
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    public bool procesoIniciado { get; set; } = false;
+
+    [Parameter]
+    public EventCallback<bool> CambioConfirmacion { get; set; }
+    [Parameter]
+    public bool ProcesandoComponentePadre { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        procesoIniciado = ProcesandoComponentePadre;
+    }
+
+    protected async Task ConfirmacionOnCambiar(bool valor)
+    {
+        if (valor)
+        {
+            procesoIniciado = true;
+        }
+        await CambioConfirmacion.InvokeAsync(valor);
+    }
+}

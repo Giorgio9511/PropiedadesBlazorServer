@@ -1,0 +1,42 @@
+﻿@page "/configurar-roles"
+@using Microsoft.AspNetCore.Identity
+@using PropiedadesBlazorServer.Data
+@inject RoleManager<IdentityRole> roleManager
+@inject UserManager<ApplicationUser> userManager
+@inject IConfiguration configuration
+
+@attribute [Authorize(Roles = "Administrador")]
+
+<h3>Configurar Roles</h3>
+<p>Esta página es para configurar los roles</p>
+
+@code {
+    protected override async Task OnParametersSetAsync()
+    {
+        await ConfigurarAutorizacion();
+    }
+
+    private async Task ConfigurarAutorizacion()
+    {
+        const string publicador = "Publicador";
+        string[] roles = { publicador };
+
+        foreach (var rol in roles)
+        {
+            var existeRol = await roleManager.RoleExistsAsync(rol);
+
+            if(!existeRol)
+            {
+                await roleManager.CreateAsync(new IdentityRole(rol));
+            }
+        }
+
+        var usuario = await userManager.FindByEmailAsync(
+            configuration.GetValue<string>("UsuarioPublicador"));
+
+        if(usuario != null)
+        {
+            await userManager.AddToRoleAsync(usuario, publicador);
+        }
+    }
+}

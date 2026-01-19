@@ -1,0 +1,96 @@
+﻿@page "/categorias"
+@using PropiedadesBlazorServer.Modelos.DTOs
+@using PropiedadesBlazorServer.Repositorio.IRepository
+@inject ICategoriaRepository CategoriaRepository
+@inject IJSRuntime JsRuntime
+
+@attribute [Authorize(Roles = "Administrador,Publicador")]
+
+<h1 class="text-center">Categorías</h1>
+
+<div class="card">
+    <div class="card-header">
+        <div class="row">
+            <div class="col-7">
+                <h4 class="card-title text-dark">Lista de categorías</h4>
+            </div>
+            <div class="col-3 offset-2">
+                <NavLink href="crear-categoria" class="btn btn-primary">
+                    <i class="bi bi-plus-circle-fill"></i> Nueva categoría
+                </NavLink>
+            </div>
+        </div>
+    </div>
+    <div class="card-body">
+        <table class="table table-bordered table-hover">
+            <thead>
+                <tr>
+                    <th>Id</th>
+                    <th>Nombre</th>
+                    <th>Descripción</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if(categoriaDTO.Count() > 0)
+                {
+                    foreach (var categoria in categoriaDTO)
+                    {
+                        <tr>
+                            <td>@categoria.Id</td>
+                            <td>@categoria.Nombre</td>
+                            <td>@categoria.Descripcion</td>
+                            <td>
+                                <NavLink href="@($"editar-categoria/{categoria.Id}")" class="btn btn-warning">
+                                    <i class="bi bi-pencil-square"></i> Editar
+                                </NavLink>
+                                <button class="btn btn-danger" @onclick=" () => HandleOnBorrar(categoria.Id)">
+                                    <i class="bi bi-trash"></i> Borrar
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td class="text-center text-muted" colspan="5">No hay registros...</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<ConfirmacionBorrado ProcesandoComponentePadre="estaProcesando" CambioConfirmacion="ClickConfirmarBorrado"></ConfirmacionBorrado>
+
+@code {
+    private IEnumerable<CategoriaDTO> categoriaDTO { get; set; } = new List<CategoriaDTO>();
+    private bool estaProcesando { get; set; } = false;
+    private int? BorrarIdCategoria { get; set; } = null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        categoriaDTO = await CategoriaRepository.GetAllCategorias();
+    }
+
+    private async Task HandleOnBorrar(int categoriaId)
+    {
+        BorrarIdCategoria = categoriaId;
+        await JsRuntime.InvokeVoidAsync("MostrarModalConfirmacionBorrado");
+    }
+
+    public async Task ClickConfirmarBorrado(bool confirmado)
+    {
+        estaProcesando = true;
+        if (confirmado && BorrarIdCategoria != null)
+        {
+            await CategoriaRepository.BorrarCategoria(BorrarIdCategoria.Value);
+            await JsRuntime.ToastrSuccess("Categoría borrada correctamente");
+            categoriaDTO = await CategoriaRepository.GetAllCategorias();
+        }
+
+        await JsRuntime.InvokeVoidAsync("OcultarModalConfirmacionBorrado");
+        estaProcesando = false;
+    }
+}

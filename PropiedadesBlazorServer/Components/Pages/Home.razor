@@ -1,0 +1,51 @@
+﻿@page "/"
+@using PropiedadesBlazorServer.Modelos.DTOs
+@using PropiedadesBlazorServer.Repositorio.IRepository
+@inject IPropiedadRepository PropiedadesRepository
+
+<PageTitle>Inicio</PageTitle>
+
+<h1 class="text-center">Propiedades!</h1>
+
+Bienvenido a la app de propiedades.
+
+<div class="row">
+    @foreach (var propiedad in propiedadesDTO)
+    {
+        @if (propiedad.Activo)
+        {
+            <div class="col-3 mt-2">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>@propiedad.Nombre</h3>
+                    </div>
+                    <div class="card-body">
+                        @if (propiedad.ImagenesPropiedad.Count() > 0)
+                        {
+                            @foreach (var imagen in propiedad.ImagenesPropiedad.Take(1))
+                            {
+                                <img src="@imagen.UrlImagen" class="img-fluid" />
+                            }
+                        }
+                        else
+                        {
+                            <img src="Imagenes/home-vector.jpg" class="img-fluid" />
+                        }
+                    </div>
+                    <div class="card-footer">
+                        <NavLink href="@($"detalle-propiedad/{propiedad.Id}")">Más información... </NavLink>
+                    </div>
+                </div>
+            </div>
+        }
+    }
+</div>
+
+@code{
+    private IEnumerable<PropiedadDTO> propiedadesDTO { get; set; } = new List<PropiedadDTO>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        propiedadesDTO = await PropiedadesRepository.GetAllPropiedades();
+    }
+}

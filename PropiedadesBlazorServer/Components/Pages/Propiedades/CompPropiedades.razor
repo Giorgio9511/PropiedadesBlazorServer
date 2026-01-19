@@ -1,0 +1,128 @@
+﻿@page "/propiedades"
+@using Modelos.DTOs
+@using PropiedadesBlazorServer.Servicios
+@using Repositorio.IRepository
+@inject IPropiedadRepository PropiedadRepository
+@inject IJSRuntime JsRuntime
+@inject NavigationManager navigationManager
+@inject ISubidaArchivo SubidaArchivo
+
+@attribute [Authorize(Roles = "Administrador,Publicador")]
+
+<h1 class="text-center">Propiedades</h1>
+
+<div class="card">
+    <div class="card-header">
+        <div class="row">
+            <div class="col-7">
+                <h4 class="card-title text-dark">Lista de propiedades</h4>
+            </div>
+            <div class="col-3 offset-2">
+                <NavLink href="crear-propiedad" class="btn btn-primary">
+                    <i class="bi bi-plus-circle-fill"></i> Nueva propiedad
+                </NavLink>
+            </div>
+        </div>
+    </div>
+    <div class="card-body">
+        <table class="table table-bordered table-hover">
+            <thead>
+                <tr>
+                    <th>Id</th>
+                    <th>Nombre</th>
+                    <th>Descripción</th>
+                    <th>Area</th>
+                    <th>Habitaciones</th>
+                    <th>Baños</th>
+                    <th>Estacionamientos</th>
+                    <th>Precio</th>
+                    <th>Activo</th>
+                    <th>Categoría</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (propiedadDTO.Count() > 0)
+                {
+                    foreach (var propiedad in propiedadDTO)
+                    {
+                        <tr>
+                            <td>@propiedad.Id</td>
+                            <td>@propiedad.Nombre</td>
+                            <td>@propiedad.Descripcion</td>
+                            <td>@propiedad.Area</td>
+                            <td>@propiedad.Habitaciones</td>
+                            <td>@propiedad.Banios</td>
+                            <td>@propiedad.Estacionamiento</td>
+                            <td>@propiedad.Precio</td>
+                            <td>@propiedad.Activo</td>
+                            <td>@propiedad.Categoria.Nombre</td>
+                            <td>
+                                <NavLink href="@($"editar-propiedad/{propiedad.Id}")" class="btn btn-warning">
+                                    <i class="bi bi-pencil-square"></i> Editar
+                                </NavLink>
+                                <button class="btn btn-danger" @onclick=" () => HandleOnBorrar(propiedad.Id)">
+                                    <i class="bi bi-trash"></i> Borrar
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td class="text-center text-muted" colspan="11">No hay registros...</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<ConfirmacionBorrado ProcesandoComponentePadre="estaProcesando" CambioConfirmacion="ClickConfirmarBorrado"></ConfirmacionBorrado>
+
+@code {
+    private IEnumerable<PropiedadDTO> propiedadDTO { get; set; } = new List<PropiedadDTO>();
+    private bool estaProcesando { get; set; } = false;
+    private int? BorrarIdPropiedad { get; set; } = null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        propiedadDTO = await PropiedadRepository.GetAllPropiedades();
+    }
+
+    // protected override async Task OnAfterRenderAsync(bool firstRender)
+    // {
+    //     if(firstRender)
+    //     {
+    //         await JsRuntime.InvokeVoidAsync("MostrarModalConfirmacionBorrado");
+    //     }
+    // }
+
+    private async Task HandleOnBorrar(int propiedadId)
+    {
+        BorrarIdPropiedad = propiedadId;
+        await JsRuntime.InvokeVoidAsync("MostrarModalConfirmacionBorrado");
+    }
+
+    public async Task ClickConfirmarBorrado(bool confirmado)
+    {
+        estaProcesando = true;
+        if (confirmado && BorrarIdPropiedad != null)
+        {
+            PropiedadDTO propiedad = await PropiedadRepository.GetPropiedad(BorrarIdPropiedad.Value);
+            foreach (var imagen in propiedad.ImagenesPropiedad)
+            {
+                var nombreImagen = imagen.UrlImagen.Replace($"{navigationManager.BaseUri}lib/ImagenesPropiedades/", "");
+                SubidaArchivo.BorrarArchivo(nombreImagen);
+            }
+
+            await PropiedadRepository.BorrarPropiedad(BorrarIdPropiedad.Value);
+            await JsRuntime.ToastrSuccess("Propiedad borrada correctamente");
+            propiedadDTO = await PropiedadRepository.GetAllPropiedades();
+        }
+
+        await JsRuntime.InvokeVoidAsync("OcultarModalConfirmacionBorrado");
+        estaProcesando = false;
+    }
+}
