@@ -8,11 +8,11 @@ namespace PropiedadesBlazorServer.Servicios
     public class BdInicializar : IBdInicializador
     {
         private readonly ApplicationDbContext _bd;
-        private readonly UserManager<IdentityUser> _userManager;
+        private readonly UserManager<ApplicationUser> _userManager;
         private readonly RoleManager<IdentityRole> _roleManager;
 
         public BdInicializar(ApplicationDbContext bd, 
-            UserManager<IdentityUser> userManager, 
+            UserManager<ApplicationUser> userManager, 
             RoleManager<IdentityRole> roleManager)
         {
             _bd = bd;
@@ -48,7 +48,7 @@ namespace PropiedadesBlazorServer.Servicios
 
             }, "Admin123*").GetAwaiter().GetResult();
 
-            IdentityUser user = _bd.Users.FirstOrDefault(u => u.Email == "Administrador@gmail.com");
+            ApplicationUser user = _bd.Users.FirstOrDefault(u => u.Email == "Administrador@gmail.com");
             _userManager.AddToRoleAsync(user, Configuraciones.Rol_Administrador).GetAwaiter().GetResult();
         }
     }
